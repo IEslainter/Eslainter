@@ -214,7 +214,7 @@ log "Configurando fondo..."
 
 WALLPAPER_DIR="$HOME/Pictures/Eslainter"
 WALLPAPER="$WALLPAPER_DIR/eslainter-wallpaper.png"
-WALLPAPER_URL="https://raw.githubusercontent.com/IEslainter/Eslainter/main/assets/eslainter-wallpaper.png"
+WALLPAPER_URL="https://raw.githubusercontent.com/IEslainter/Eslainter/main/eslainter-wallpaper.png"
 
 mkdir -p "$WALLPAPER_DIR"
 
