@@ -2,7 +2,7 @@
 
 # ==========================================
 # ESLAINTER LINUX INSTALLER
-# Version 1.1
+# Version 1.2
 # Ubuntu Gaming Edition
 # Repository: IEslainter/Eslainter
 # ==========================================
@@ -221,20 +221,35 @@ mkdir -p "$WALLPAPER_DIR"
 set_wallpaper() {
     local desktop="${XDG_CURRENT_DESKTOP:-}"
 
-    if [[ "$desktop" == *XFCE* ]] && command -v xfconf-query >/dev/null 2>&1; then
-        local property changed=1
-        while IFS= read -r property; do
-            xfconf-query -c xfce4-desktop -p "$property" -s "$WALLPAPER" &&
-                changed=0
-        done < <(xfconf-query -c xfce4-desktop -l | grep '/last-image$')
-        return "$changed"
-
-    elif [[ "$desktop" == *GNOME* ]] && command -v gsettings >/dev/null 2>&1; then
+    if [[ "$desktop" == *GNOME* ]]; then
         gsettings set org.gnome.desktop.background \
             picture-uri "file://$WALLPAPER" || return 1
-        # No existe en versiones antiguas de GNOME
         gsettings set org.gnome.desktop.background \
             picture-uri-dark "file://$WALLPAPER" 2>/dev/null || true
+
+    # XFCE, o una sesión Openbox con xfce4-panel y sin XDG_CURRENT_DESKTOP
+    elif [[ "$desktop" == *XFCE* ]] || pgrep -x xfce4-panel >/dev/null; then
+        [[ -n "${DISPLAY:-}" ]] || return 1
+        install_apt xfdesktop4
+        install_apt x11-xserver-utils
+
+        # Para que xfdesktop encuentre los iconos de Flatpak
+        export XDG_DATA_DIRS="/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+        xfdesktop --quit >/dev/null 2>&1
+        sleep 2
+        nohup xfdesktop >/dev/null 2>&1 &
+        sleep 3
+
+        local monitor property changed=1
+        while IFS= read -r monitor; do
+            property="/backdrop/screen0/monitor$monitor/workspace0/last-image"
+            xfconf-query -c xfce4-desktop -p "$property" \
+                -n -t string -s "$WALLPAPER" && changed=0
+        done < <(xrandr | awk '/ connected/{print $1}')
+
+        xfdesktop --reload
+        return "$changed"
     else
         return 1
     fi
